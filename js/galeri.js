@@ -1,16 +1,9 @@
+import { escapeHtml } from "./escape-html.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, getDocs, query, orderBy }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyA6b5hiSH7BWAXOWu3_-cwXtMl6J3sTGxA",
-  authDomain: "vt-masjid-agung-sukabumi.firebaseapp.com",
-  projectId: "vt-masjid-agung-sukabumi",
-  storageBucket: "vt-masjid-agung-sukabumi.firebasestorage.app",
-  messagingSenderId: "633933684627",
-  appId: "1:633933684627:web:fdcaa9d3ff99475e665266",
-  measurementId: "G-GG88GW221Z"
-};
+import { firebaseConfig } from "../firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
@@ -78,11 +71,11 @@ function renderPrmaGroup(container, items) {
     const el = document.createElement('div');
     el.className = 'galeri-item galeri-item-prma';
     el.onclick = () => openPrmaDetail(idx);
-    el.innerHTML = `<img src="${cover}" alt="${item.judul || 'Kegiatan PRMA'}" loading="lazy"/>
+    el.innerHTML = `<img src="${escapeHtml(cover)}" alt="${escapeHtml(item.judul || 'Kegiatan PRMA')}" loading="lazy"/>
       ${countBadge}
       <div class="galeri-prma-caption">
-        <div class="galeri-prma-caption-title">${item.judul || ''}</div>
-        <div class="galeri-prma-caption-date">${formatIndonesianDate(item.tanggal)}</div>
+        <div class="galeri-prma-caption-title">${escapeHtml(item.judul || '')}</div>
+        <div class="galeri-prma-caption-date">${escapeHtml(formatIndonesianDate(item.tanggal))}</div>
       </div>`;
     grid.appendChild(el);
   });
@@ -93,7 +86,7 @@ function renderPrmaGroup(container, items) {
 function renderGroup(container, title, items, startIndex, totalFoto) {
   const group = document.createElement('div');
   group.className = 'galeri-group';
-  group.innerHTML = `<h3 class="galeri-group-title">${title}</h3>`;
+  group.innerHTML = `<h3 class="galeri-group-title">${escapeHtml(title)}</h3>`;
   const grid = document.createElement('div');
   grid.className = 'galeri-grid';
   if (items.length === 0) {
@@ -108,7 +101,7 @@ function renderGroup(container, title, items, startIndex, totalFoto) {
     const el = document.createElement('div');
     el.className = 'galeri-item';
     el.onclick = () => openLightbox(idx);
-    el.innerHTML = `<img src="${item.base64}" alt="${title}" loading="lazy"/>
+    el.innerHTML = `<img src="${escapeHtml(item.base64)}" alt="${escapeHtml(title)}" loading="lazy"/>
       <div class="galeri-item-num">${startIndex + localIndex + 1} / ${totalFoto}</div>`;
     grid.appendChild(el);
   });
@@ -181,7 +174,7 @@ function renderPrmaSubImage() {
 
   thumbsWrap.innerHTML = prmaCurrentImages.map((src, i) =>
     `<div class="prma-sub-thumb${i === prmaSubIdx ? ' active' : ''}" data-idx="${i}">
-       <img src="${src}" alt="Foto ${i + 1}"/>
+       <img src="${escapeHtml(src)}" alt="Foto ${i + 1}"/>
      </div>`
   ).join('');
   thumbsWrap.querySelectorAll('.prma-sub-thumb').forEach(el => {

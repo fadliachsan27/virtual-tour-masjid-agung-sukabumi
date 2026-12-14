@@ -1337,10 +1337,14 @@
       color: var(--muted);
       white-space: nowrap;
     }
+    body.auth-pending > :not(#adminAuthStatus) { display: none !important; }
+    body:not(.auth-pending) > #adminAuthStatus { display: none; }
+    #adminAuthStatus { padding: 24px; }
   </style>
 </head>
 
-<body>
+<body class="auth-pending">
+  <p id="adminAuthStatus" role="status">Memeriksa sesi admin…</p>
 
   <!-- ===== MOBILE TOPBAR (hanya tampil di hp) ===== -->
   <div class="mobile-topbar">
@@ -1372,7 +1376,7 @@
     </div>
     <div class="sidebar-bottom">
       <a href="../index.html">← Lihat Website</a>
-      <a href="#" onclick="doLogout()">🚪 Logout</a>
+      <a href="#" onclick="doLogout(); return false">🚪 Logout</a>
     </div>
   </nav>
 
@@ -1927,20 +1931,9 @@
         <div class="page-sub">Konfigurasi akun dan sistem</div>
       </div>
       <div class="card">
-        <div class="card-title">Ganti Kredensial Admin</div>
-        <div class="form-group">
-          <label>Username Baru</label>
-          <input type="text" id="newUser" placeholder="Masukkan username baru" />
-        </div>
-        <div class="form-group">
-          <label>Password Baru</label>
-          <input type="password" id="newPass" placeholder="Masukkan password baru" />
-        </div>
-        <div class="form-group">
-          <label>Konfirmasi Password</label>
-          <input type="password" id="confPass" placeholder="Ulangi password baru" />
-        </div>
-        <button class="btn-save" onclick="saveCredentials()">💾 Simpan Kredensial</button>
+        <div class="card-title">Akun Admin</div>
+        <p id="adminEmail" class="form-group"></p>
+        <button type="button" class="btn-save" id="resetAdminPassword">Kirim tautan reset password</button>
       </div>
     </div>
 

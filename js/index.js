@@ -1,16 +1,10 @@
+import { escapeHtml } from "./escape-html.js";
+import { isPanoramaImage } from "./panorama-image.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, collection, getDocs, query, orderBy }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyA6b5hiSH7BWAXOWu3_-cwXtMl6J3sTGxA",
-  authDomain: "vt-masjid-agung-sukabumi.firebaseapp.com",
-  projectId: "vt-masjid-agung-sukabumi",
-  storageBucket: "vt-masjid-agung-sukabumi.firebasestorage.app",
-  messagingSenderId: "633933684627",
-  appId: "1:633933684627:web:fdcaa9d3ff99475e665266",
-  measurementId: "G-GG88GW221Z"
-};
+import { firebaseConfig } from "../firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
@@ -33,7 +27,7 @@ async function loadMasjidInfo() {
       const d = infoSnap.data();
       if (d.judul && document.getElementById('tentangJudul')) document.getElementById('tentangJudul').textContent = d.judul;
       if (d.deskripsi && document.getElementById('tentangDeskripsi')) {
-        document.getElementById('tentangDeskripsi').innerHTML = d.deskripsi.split('\n\n').filter(Boolean).map(p => `<p>${p}</p>`).join('');
+        document.getElementById('tentangDeskripsi').innerHTML = d.deskripsi.split('\n\n').filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join('');
       }
       if (d.kapasitas && document.getElementById('statKapasitas')) document.getElementById('statKapasitas').textContent = d.kapasitas;
       if (d.berdiri && document.getElementById('statBerdiri')) document.getElementById('statBerdiri').textContent = d.berdiri;
@@ -45,8 +39,8 @@ async function loadMasjidInfo() {
       if (items.length > 0 && document.getElementById('tentangFitur')) {
         document.getElementById('tentangFitur').innerHTML = items.map(f => `
           <div class="tentang-feature">
-            <div class="tentang-feature-icon">${f.icon || '🕌'}</div>
-            <div><div class="tentang-feature-title">${f.judul}</div><div class="tentang-feature-desc">${f.deskripsi}</div></div>
+            <div class="tentang-feature-icon">${escapeHtml(f.icon || '🕌')}</div>
+            <div><div class="tentang-feature-title">${escapeHtml(f.judul)}</div><div class="tentang-feature-desc">${escapeHtml(f.deskripsi)}</div></div>
           </div>`).join('');
       }
     }
@@ -64,12 +58,12 @@ async function loadPengurus() {
       const item = d.data();
       const card = document.createElement('div'); card.className = 'pengurus-card';
       const avatarHtml = item.fotoBase64
-        ? `<img class="pengurus-avatar" src="${item.fotoBase64}" alt="${item.nama}"/>`
+        ? `<img class="pengurus-avatar" src="${escapeHtml(item.fotoBase64)}" alt="${escapeHtml(item.nama)}"/>`
         : `<div class="pengurus-avatar-placeholder">👤</div>`;
       card.innerHTML = `${avatarHtml}
-        <div class="pengurus-jabatan">${item.jabatan || 'Pengurus'}</div>
-        <div class="pengurus-nama">${item.nama || '-'}</div>
-        <div class="pengurus-periode">${item.periode || ''}</div>`;
+        <div class="pengurus-jabatan">${escapeHtml(item.jabatan || 'Pengurus')}</div>
+        <div class="pengurus-nama">${escapeHtml(item.nama || '-')}</div>
+        <div class="pengurus-periode">${escapeHtml(item.periode || '')}</div>`;
       slider.appendChild(card);
     });
   } catch (e) { console.error('loadPengurus:', e); }
@@ -85,10 +79,10 @@ async function loadImamMuadzin() {
       const el = document.getElementById(elId); if (!el) return;
       el.innerHTML = items.map(item => `
         <div class="imam-item">
-          <div class="imam-hari-badge">${item.hari}</div>
+          <div class="imam-hari-badge">${escapeHtml(item.hari)}</div>
           <div class="imam-nama-col">
-            <div class="imam-nama">${item.nama}</div>
-            ${item.keterangan ? `<div class="imam-keterangan">${item.keterangan}</div>` : ''}
+            <div class="imam-nama">${escapeHtml(item.nama)}</div>
+            ${item.keterangan ? `<div class="imam-keterangan">${escapeHtml(item.keterangan)}</div>` : ''}
           </div>
         </div>`).join('');
     };
@@ -246,7 +240,7 @@ let eventItems = [];
 let eventPage = 1;
 let articleItems = [];
 let articlePage = 1;
-const articleCarouselIndexes = {};
+const articleCarouselIndexes = Object.create(null);
 let currentArticleDetailId = null;
 let currentArticleDetailIndex = 0;
 
@@ -271,13 +265,13 @@ function renderEventList() {
           mediaHtml = `
             <div class="event-media">
               <span class="event-media-badge ${status.className}">${status.label}</span>
-              <video src="${item.mediaBase64}" controls playsinline preload="metadata"></video>
+              <video src="${escapeHtml(item.mediaBase64)}" controls playsinline preload="metadata"></video>
             </div>`;
         } else {
           mediaHtml = `
             <div class="event-media">
               <span class="event-media-badge ${status.className}">${status.label}</span>
-              <img src="${item.mediaBase64}" alt="${item.judul || 'Event'}" loading="lazy"/>
+              <img src="${escapeHtml(item.mediaBase64)}" alt="${escapeHtml(item.judul || 'Event')}" loading="lazy"/>
             </div>`;
         }
       }
@@ -286,14 +280,14 @@ function renderEventList() {
         ? (item.deskripsi.length > 120 ? item.deskripsi.slice(0, 120).trim() + '...' : item.deskripsi)
         : '-';
       return `
-        <div class="event-card" onclick="openEventDetail('${item.id}')">
+        <div class="event-card">
           ${mediaHtml}
           <div class="event-content">
-            <h3 class="event-title">${item.judul || '-'}</h3>
-            <p class="event-desc">${summaryText}</p>
+            <h3 class="event-title">${escapeHtml(item.judul || '-')}</h3>
+            <p class="event-desc">${escapeHtml(summaryText)}</p>
             <div class="event-meta">
               <div class="event-date">
-                <span>📅</span> ${formatIndonesianDate(item.tanggal)}
+                <span>📅</span> ${escapeHtml(formatIndonesianDate(item.tanggal))}
               </div>
               <div class="event-countdown">${countdownText}</div>
             </div>
@@ -356,18 +350,18 @@ function renderArticleList() {
         ? (item.deskripsi.length > 120 ? item.deskripsi.slice(0, 120).trim() + '...' : item.deskripsi)
         : '-';
       return `
-        <div class="article-card" onclick="openArticleDetail('${item.id}')">
+        <div class="article-card">
           <div class="article-media">
-            <img src="${imageSrc}" alt="${item.judul || 'Artikel'}" loading="lazy"/>
+            <img src="${escapeHtml(imageSrc)}" alt="${escapeHtml(item.judul || 'Artikel')}" loading="lazy"/>
             ${images.length > 1 ? `
-              <button class="article-carousel-btn prev" onclick="event.stopPropagation(); changeArticleCardImage('${item.id}', -1)">‹</button>
-              <button class="article-carousel-btn next" onclick="event.stopPropagation(); changeArticleCardImage('${item.id}', 1)">›</button>
+              <button class="article-carousel-btn prev">‹</button>
+              <button class="article-carousel-btn next">›</button>
               <div class="article-carousel-index">${safeIndex + 1}/${images.length}</div>
             ` : ''}
           </div>
           <div class="article-content">
-            <h3 class="article-title">${item.judul || '-'}</h3>
-            <p class="article-snippet">${summaryText}</p>
+            <h3 class="article-title">${escapeHtml(item.judul || '-')}</h3>
+            <p class="article-snippet">${escapeHtml(summaryText)}</p>
             <div class="article-meta">
               <span class="article-date">📅 ${formatTimestamp(item.createdAt)}</span>
               <span>${item.images?.length || 0} gambar</span>
@@ -426,7 +420,7 @@ function formatTimestamp(value) {
 async function loadEvents() {
   try {
     const snap = await getDocs(query(collection(db, 'events'), orderBy('order', 'desc')));
-    eventItems = snap.empty ? [] : snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    eventItems = snap.empty ? [] : snap.docs.map(d => ({ ...d.data(), id: d.id }));
     eventPage = 1;
     renderEventList();
   } catch (e) {
@@ -454,9 +448,9 @@ function openEventDetail(id) {
 
   if (item.mediaBase64) {
     if (item.mediaType === 'video') {
-      mediaEl.innerHTML = `<video src="${item.mediaBase64}" controls playsinline preload="metadata"></video>`;
+      mediaEl.innerHTML = `<video src="${escapeHtml(item.mediaBase64)}" controls playsinline preload="metadata"></video>`;
     } else {
-      mediaEl.innerHTML = `<img src="${item.mediaBase64}" alt="${item.judul || 'Event'}" loading="lazy"/>`;
+      mediaEl.innerHTML = `<img src="${escapeHtml(item.mediaBase64)}" alt="${escapeHtml(item.judul || 'Event')}" loading="lazy"/>`;
     }
   } else {
     mediaEl.innerHTML = `<div style="padding:60px 0;text-align:center;color:var(--muted)">Tidak ada media</div>`;
@@ -477,7 +471,7 @@ window.closeEventDetail = closeEventDetail;
 async function loadArticles() {
   try {
     const snap = await getDocs(query(collection(db, 'articles'), orderBy('order', 'desc')));
-    articleItems = snap.empty ? [] : snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    articleItems = snap.empty ? [] : snap.docs.map(d => ({ ...d.data(), id: d.id }));
     articlePage = 1;
     renderArticleList();
   } catch (e) {
@@ -516,7 +510,7 @@ function renderArticleDetailImage(item) {
     : '';
   mediaEl.innerHTML = `
     <div class="article-media">
-      <img src="${image}" alt="${item.judul || 'Artikel'}" loading="lazy"/>
+      <img src="${escapeHtml(image)}" alt="${escapeHtml(item.judul || 'Artikel')}" loading="lazy"/>
       ${images.length > 1 ? `
         <button class="article-carousel-btn prev" onclick="event.stopPropagation(); changeArticleDetailImage(-1)">‹</button>
         <button class="article-carousel-btn next" onclick="event.stopPropagation(); changeArticleDetailImage(1)">›</button>
@@ -548,8 +542,8 @@ window.changeArticleDetailImage = changeArticleDetailImage;
 (async () => {
   try {
     const panoSnap = await getDoc(doc(db, 'panorama', 'hero_bg'));
-    const heroSrc = panoSnap.exists() && panoSnap.data().base64 ? panoSnap.data().base64 : 'images/hero-360.png';
-    startHero(heroSrc);
+    const heroSrc = panoSnap.data()?.base64;
+    startHero(isPanoramaImage(heroSrc) ? heroSrc : 'images/hero-360.png');
   } catch (e) { startHero('images/hero-360.png'); }
   await Promise.all([loadMasjidInfo(), loadPengurus(), loadImamMuadzin(), loadEvents(), loadArticles()]);
   getPrayerTimes();

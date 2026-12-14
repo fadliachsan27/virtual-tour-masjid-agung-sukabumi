@@ -24,3 +24,6 @@ jobs:
             **/.git*/**
             **/node_modules/**
             **/tiles/**
+            firebase.json
+            firestore.rules
+            PEMULIHAN-ADMIN.md

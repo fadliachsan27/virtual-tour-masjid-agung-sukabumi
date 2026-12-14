@@ -1428,15 +1428,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyA6b5hiSH7BWAXOWu3_-cwXtMl6J3sTGxA",
-      authDomain: "vt-masjid-agung-sukabumi.firebaseapp.com",
-      projectId: "vt-masjid-agung-sukabumi",
-      storageBucket: "vt-masjid-agung-sukabumi.firebasestorage.app",
-      messagingSenderId: "633933684627",
-      appId: "1:633933684627:web:fdcaa9d3ff99475e665266",
-      measurementId: "G-GG88GW221Z"
-    };
+    import { firebaseConfig } from "./firebase-config.js";
 
     const prmaDescApp = initializeApp(firebaseConfig, "prmaDescApp");
     const prmaDescDb = getFirestore(prmaDescApp);
@@ -1452,11 +1444,18 @@
 
     function setPrmaSosmedLink(linkEl, url) {
       if (!linkEl) return;
-      if (url && url.trim()) {
-        linkEl.href = url.trim();
-        linkEl.style.display = 'flex';
-      } else {
-        linkEl.style.display = 'none';
+      const value = typeof url === 'string' ? url.trim() : '';
+      linkEl.removeAttribute('href');
+      linkEl.style.display = 'none';
+      if (!value) return;
+      try {
+        const link = new URL(value);
+        if (link.protocol === 'https:' || link.protocol === 'http:') {
+          linkEl.href = link.href;
+          linkEl.style.display = 'flex';
+        }
+      } catch {
+        // A malformed URL stays hidden.
       }
     }
 

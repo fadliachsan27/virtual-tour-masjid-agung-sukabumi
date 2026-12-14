@@ -1,39 +1,52 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { escapeHtml } from "./escape-html.js";
+import { isPanoramaImage } from "./panorama-image.js";
 import {
-  getFirestore, doc, getDoc, setDoc, deleteDoc,
+  doc, getDoc, onSnapshot, setDoc, deleteDoc,
   collection, getDocs, addDoc, updateDoc,
   query, orderBy, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// ===== FIREBASE CONFIG =====
-const firebaseConfig = {
-  apiKey:            "AIzaSyA6b5hiSH7BWAXOWu3_-cwXtMl6J3sTGxA",
-  authDomain:        "vt-masjid-agung-sukabumi.firebaseapp.com",
-  projectId:         "vt-masjid-agung-sukabumi",
-  storageBucket:     "vt-masjid-agung-sukabumi.firebasestorage.app",
-  messagingSenderId: "633933684627",
-  appId:             "1:633933684627:web:fdcaa9d3ff99475e665266",
-  measurementId:     "G-GG88GW221Z"
+import { onAuthStateChanged, sendPasswordResetEmail, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { auth, db, adminRole, hasAdminAccess } from "./admin-auth.js";
+
+const authStatus = document.getElementById('adminAuthStatus');
+let admin = null;
+let accessCheckFailed = false;
+
+try {
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  if (user && await hasAdminAccess(user) && auth.currentUser === user) admin = user;
+} catch {
+  accessCheckFailed = true;
+  authStatus.textContent = 'Izin admin gagal diperiksa. Muat ulang halaman untuk mencoba lagi.';
+}
+
+if (!admin && !accessCheckFailed) window.location.replace('login.html');
+
+if (admin) {
+function leaveDashboard() {
+  document.body.classList.add('auth-pending');
+  window.location.replace('login.html');
+}
+
+onAuthStateChanged(auth, user => {
+  if (user?.uid !== admin.uid) leaveDashboard();
+});
+
+onSnapshot(adminRole(admin), { includeMetadataChanges: true }, snapshot => {
+  if (!snapshot.metadata.fromCache && snapshot.data()?.active !== true) leaveDashboard();
+}, leaveDashboard);
+
+window.doLogout = async function () {
+  try {
+    await signOut(auth);
+    leaveDashboard();
+  } catch {
+    showToast('Gagal keluar. Coba lagi.');
+  }
 };
-
-const app = initializeApp(firebaseConfig);
-const db  = getFirestore(app);
-
-const isAdminPage = !!document.getElementById('page-dashboard');
-
-if (isAdminPage) {
-
-// ===== AUTH CHECK =====
-if (localStorage.getItem('adminLoggedIn') !== '1') {
-  window.location.href = 'login.html';
-}
-
-function doLogout() {
-  localStorage.removeItem('adminLoggedIn');
-  window.location.href = 'login.html';
-}
-window.doLogout = doLogout;
-
 
 // ============================================================
 // PAGE SWITCHER
@@ -69,7 +82,7 @@ async function loadEvents() {
   try {
     const snap = await getDocs(query(collection(db, 'events'), orderBy('order', 'desc')));
     eventItems = [];
-    snap.forEach(d => eventItems.push({ id: d.id, ...d.data() }));
+    snap.forEach(d => eventItems.push({ ...d.data(), id: d.id }));
     renderEventTable();
   } catch (e) { showToast('⚠ Gagal memuat event: ' + e.message); }
 }
@@ -109,16 +122,6 @@ function formatTimestamp(value) {
   return `${year}-${month}-${day}`;
 }
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[char]));
-}
-
 function formatAdminTitle(value, charsPerLine = 20) {
   const chars = Array.from(String(value || '-').trim());
   if (!chars.length) return '-';
@@ -143,9 +146,9 @@ function renderEventTable() {
     let mediaHtml = '';
     if (item.mediaBase64) {
       if (item.mediaType === 'video') {
-        mediaHtml = `<video src="${item.mediaBase64}" style="width:100px;height:56px;object-fit:cover;border-radius:4px" preload="metadata"></video>`;
+        mediaHtml = `<video src="${escapeHtml(item.mediaBase64)}" style="width:100px;height:56px;object-fit:cover;border-radius:4px" preload="metadata"></video>`;
       } else {
-        mediaHtml = `<img src="${item.mediaBase64}" style="width:100px;height:56px;object-fit:cover;border-radius:4px" alt="${item.judul}"/>`;
+        mediaHtml = `<img src="${escapeHtml(item.mediaBase64)}" style="width:100px;height:56px;object-fit:cover;border-radius:4px" alt="${escapeHtml(item.judul)}"/>`;
       }
     } else {
       mediaHtml = `<span style="font-size:24px">🕌</span>`;
@@ -154,13 +157,16 @@ function renderEventTable() {
     tr.innerHTML = `
       <td>${mediaHtml}</td>
       <td class="admin-title-cell">${formatAdminTitle(item.judul)}</td>
-      <td><span class="hari-badge">${formatIndonesianDate(item.tanggal) || '-'}</span></td>
-      <td style="color:var(--muted);max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.deskripsi || '-'}</td>
+      <td><span class="hari-badge">${escapeHtml(formatIndonesianDate(item.tanggal) || '-')}</span></td>
+      <td style="color:var(--muted);max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(item.deskripsi || '-')}</td>
       <td>
-        <button class="btn-sm" onclick="editEvent('${item.id}')">✏️ Edit</button>
-        <button class="btn-danger" style="margin-left:5px" onclick="deleteEvent('${item.id}')">🗑</button>
+        <button class="btn-sm">✏️ Edit</button>
+        <button class="btn-danger" style="margin-left:5px">🗑</button>
       </td>
     `;
+    const [editButton, deleteButton] = tr.querySelectorAll('button');
+    editButton.addEventListener('click', () => openEventModal(item.id));
+    deleteButton.addEventListener('click', () => deleteEvent(item.id));
     tbody.appendChild(tr);
   });
 }
@@ -195,7 +201,7 @@ function openEventModal(id) {
       if (item.mediaBase64) {
         eventPendingBase64 = item.mediaBase64;
         document.getElementById('eventMediaPreview').innerHTML = `
-          <img src="${item.mediaBase64}" style="max-width:100%;max-height:100%;object-fit:contain"/>
+          <img src="${escapeHtml(item.mediaBase64)}" style="max-width:100%;max-height:100%;object-fit:contain"/>
           <div class="media-change-badge" onclick="event.stopPropagation(); document.getElementById('eventMediaInput').click()"><span style="margin-right:2px;">🔄</span> Ganti Foto</div>
         `;
       }
@@ -323,7 +329,7 @@ async function loadArticles() {
   try {
     const snap = await getDocs(query(collection(db, 'articles'), orderBy('order', 'desc')));
     articleItems = [];
-    snap.forEach(d => articleItems.push({ id: d.id, ...d.data() }));
+    snap.forEach(d => articleItems.push({ ...d.data(), id: d.id }));
     renderArticleTable();
   } catch (e) { showToast('⚠ Gagal memuat artikel: ' + e.message); }
 }
@@ -339,7 +345,7 @@ function renderArticleTable() {
   articleItems.forEach(item => {
     const tr = document.createElement('tr');
     const imageHtml = item.images && item.images.length
-      ? `<img src="${item.images[0]}" style="width:100px;height:56px;object-fit:cover;border-radius:4px" alt="${item.judul}"/>`
+      ? `<img src="${escapeHtml(item.images[0])}" style="width:100px;height:56px;object-fit:cover;border-radius:4px" alt="${escapeHtml(item.judul)}"/>`
       : `<span style="font-size:24px">📰</span>`;
     const summary = item.deskripsi ? item.deskripsi.replace(/\n/g, ' ').slice(0, 120) : '-';
     const createdDate = item.createdAt ? formatTimestamp(item.createdAt) : '';
@@ -352,12 +358,15 @@ function renderArticleTable() {
       <td>${imageHtml}</td>
       <td class="admin-title-cell">${formatAdminTitle(item.judul)}</td>
       <td><span class="hari-badge">${created}</span></td>
-      <td style="color:var(--muted);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${summary}</td>
+      <td style="color:var(--muted);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(summary)}</td>
       <td>
-        <button class="btn-sm" onclick="editArticle('${item.id}')">✏️ Edit</button>
-        <button class="btn-danger" style="margin-left:5px" onclick="deleteArticle('${item.id}')">🗑</button>
+        <button class="btn-sm">✏️ Edit</button>
+        <button class="btn-danger" style="margin-left:5px">🗑</button>
       </td>
     `;
+    const [editButton, deleteButton] = tr.querySelectorAll('button');
+    editButton.addEventListener('click', () => openArticleModal(item.id));
+    deleteButton.addEventListener('click', () => deleteArticle(item.id));
     tbody.appendChild(tr);
   });
 }
@@ -414,7 +423,7 @@ function renderArticleImagePreview() {
   articlePendingImages.forEach((src, i) => {
     html += `
         <div class="thumb-item" draggable="true" data-idx="${i}" id="thumb-${i}">
-          <img class="thumb-img" src="${src}" alt="Preview ${i + 1}" />
+          <img class="thumb-img" src="${escapeHtml(src)}" alt="Preview ${i + 1}" />
           <div class="thumb-controls">
             <button class="thumb-btn thumb-edit" data-idx="${i}" title="Edit">Edit</button>
             <button class="thumb-btn thumb-delete" data-idx="${i}" title="Hapus">X</button>
@@ -730,13 +739,13 @@ function renderFiturRows() {
   container.innerHTML = fiturRows.map((f, i) => `
     <div style="display:grid;grid-template-columns:60px 1fr 2fr auto;gap:10px;align-items:center;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:12px">
       <div class="form-group" style="margin:0">
-        <input type="text" value="${f.icon}" onchange="fiturRows[${i}].icon=this.value" style="text-align:center;font-size:18px" maxlength="4"/>
+        <input type="text" value="${escapeHtml(f.icon)}" onchange="fiturRows[${i}].icon=this.value" style="text-align:center;font-size:18px" maxlength="4"/>
       </div>
       <div class="form-group" style="margin:0">
-        <input type="text" value="${f.judul}" onchange="fiturRows[${i}].judul=this.value" placeholder="Judul Fitur"/>
+        <input type="text" value="${escapeHtml(f.judul)}" onchange="fiturRows[${i}].judul=this.value" placeholder="Judul Fitur"/>
       </div>
       <div class="form-group" style="margin:0">
-        <input type="text" value="${f.deskripsi}" onchange="fiturRows[${i}].deskripsi=this.value" placeholder="Deskripsi"/>
+        <input type="text" value="${escapeHtml(f.deskripsi)}" onchange="fiturRows[${i}].deskripsi=this.value" placeholder="Deskripsi"/>
       </div>
       <button class="btn-danger" style="padding:6px 10px" onclick="confirmDeleteFiturRow(${i})">🗑</button>
     </div>`).join('');
@@ -814,7 +823,7 @@ async function loadPengurus() {
   try {
     const snap = await getDocs(query(collection(db, 'pengurus'), orderBy('order', 'asc')));
     pengurusItems = [];
-    snap.forEach(d => pengurusItems.push({ id: d.id, ...d.data() }));
+    snap.forEach(d => pengurusItems.push({ ...d.data(), id: d.id }));
     renderPengurusGrid();
   } catch (e) { showToast('⚠ Gagal memuat pengurus: ' + e.message); }
 }
@@ -830,17 +839,20 @@ function renderPengurusGrid() {
     const card = document.createElement('div');
     card.className = 'pengurus-admin-card';
     const avatarHtml = item.fotoBase64
-      ? `<img class="pengurus-admin-avatar" src="${item.fotoBase64}" alt="${item.nama}"/>`
+      ? `<img class="pengurus-admin-avatar" src="${escapeHtml(item.fotoBase64)}" alt="${escapeHtml(item.nama)}"/>`
       : `<div class="pengurus-admin-placeholder">👤</div>`;
     card.innerHTML = `
       ${avatarHtml}
-      <div class="pengurus-admin-jabatan">${item.jabatan || 'Pengurus'}</div>
-      <div class="pengurus-admin-nama">${item.nama || '-'}</div>
-      <div style="font-size:11px;color:var(--muted)">${item.periode || ''}</div>
+      <div class="pengurus-admin-jabatan">${escapeHtml(item.jabatan || 'Pengurus')}</div>
+      <div class="pengurus-admin-nama">${escapeHtml(item.nama || '-')}</div>
+      <div style="font-size:11px;color:var(--muted)">${escapeHtml(item.periode || '')}</div>
       <div class="pengurus-admin-actions">
-        <button class="btn-sm" onclick="editPengurus('${item.id}')">✏️ Edit</button>
-        <button class="btn-danger" onclick="deletePengurus('${item.id}')">🗑</button>
+        <button class="btn-sm">✏️ Edit</button>
+        <button class="btn-danger">🗑</button>
       </div>`;
+    const [editButton, deleteButton] = card.querySelectorAll('button');
+    editButton.addEventListener('click', () => editPengurus(item.id));
+    deleteButton.addEventListener('click', () => deletePengurus(item.id));
     grid.appendChild(card);
   });
 }
@@ -864,7 +876,7 @@ function openPengurusModal(id) {
       document.getElementById('pengurusPeriode').value = item.periode || '';
       if (item.fotoBase64) {
         document.getElementById('pengurusAvatarPreview').innerHTML =
-          `<img src="${item.fotoBase64}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
+          `<img src="${escapeHtml(item.fotoBase64)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
         pengurusPendingBase64 = item.fotoBase64;
       }
     }
@@ -960,9 +972,9 @@ function renderImamTable() {
     ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px">Belum ada data imam</td></tr>`
     : imamData.map((item, i) => `
         <tr>
-          <td><span class="hari-badge">${item.hari}</span></td>
-          <td>${item.nama}</td>
-          <td style="color:var(--muted)">${item.keterangan || '-'}</td>
+          <td><span class="hari-badge">${escapeHtml(item.hari)}</span></td>
+          <td>${escapeHtml(item.nama)}</td>
+          <td style="color:var(--muted)">${escapeHtml(item.keterangan || '-')}</td>
           <td><button class="btn-danger" onclick="confirmDeleteImamRow(${i})">🗑</button></td>
         </tr>`).join('');
 }
@@ -973,9 +985,9 @@ function renderMuadzinTable() {
     ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px">Belum ada data muadzin</td></tr>`
     : muadzinData.map((item, i) => `
         <tr>
-          <td><span class="hari-badge">${item.hari}</span></td>
-          <td>${item.nama}</td>
-          <td style="color:var(--muted)">${item.keterangan || '-'}</td>
+          <td><span class="hari-badge">${escapeHtml(item.hari)}</span></td>
+          <td>${escapeHtml(item.nama)}</td>
+          <td style="color:var(--muted)">${escapeHtml(item.keterangan || '-')}</td>
           <td><button class="btn-danger" onclick="confirmDeleteMuadzinRow(${i})">🗑</button></td>
         </tr>`).join('');
 }
@@ -1088,7 +1100,7 @@ async function loadGaleri() {
   try {
     const snap = await getDocs(query(collection(db, 'galeri'), orderBy('order', 'asc')));
     galeriItems = [];
-    snap.forEach(d => galeriItems.push({ id: d.id, ...d.data() }));
+    snap.forEach(d => galeriItems.push({ ...d.data(), id: d.id }));
     document.getElementById('galeriCount').textContent = galeriItems.length + ' foto';
     renderGaleriGrid();
     updateDashboardStats();
@@ -1125,14 +1137,17 @@ function renderGaleriGrid() {
       const div = document.createElement('div');
       div.className = 'galeri-admin-item';
       div.innerHTML = `
-        <img src="${item.base64}" alt="Foto ${offset + idx + 1}" loading="lazy"/>
+        <img src="${escapeHtml(item.base64)}" alt="Foto ${offset + idx + 1}" loading="lazy"/>
         <div class="galeri-item-num">#${offset + idx + 1}</div>
         <div class="galeri-item-overlay">
           <div class="galeri-item-actions">
-            <button class="btn-item-replace" onclick="triggerReplace('${item.id}')">🔄 Ganti</button>
-            <button class="btn-item-delete"  onclick="deleteGaleriItem('${item.id}')">🗑</button>
+            <button class="btn-item-replace">🔄 Ganti</button>
+            <button class="btn-item-delete">🗑</button>
           </div>
         </div>`;
+      const [editButton, deleteButton] = div.querySelectorAll('.galeri-item-actions button');
+      editButton.addEventListener('click', () => triggerReplace(item.id));
+      deleteButton.addEventListener('click', () => deleteGaleriItem(item.id));
       grid.appendChild(div);
     });
   }
@@ -1152,18 +1167,21 @@ function renderGaleriGrid() {
       const div = document.createElement('div');
       div.className = 'galeri-admin-item';
       div.innerHTML = `
-        <img src="${cover}" alt="${item.judul || 'Kegiatan PRMA'}" loading="lazy"/>
+        <img src="${escapeHtml(cover)}" alt="${escapeHtml(item.judul || 'Kegiatan PRMA')}" loading="lazy"/>
         ${countBadge}
         <div class="galeri-item-overlay" style="opacity:1;background:linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.1) 70%, transparent 100%)">
           <div style="margin-bottom:8px">
-            <div style="color:#fff;font-size:12px;font-weight:700;line-height:1.3;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${item.judul || '(Tanpa judul)'}</div>
-            <div style="color:var(--gold);font-size:10px">${formatIndonesianDate(item.tanggal) || '-'}</div>
+            <div style="color:#fff;font-size:12px;font-weight:700;line-height:1.3;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(item.judul || '(Tanpa judul)')}</div>
+            <div style="color:var(--gold);font-size:10px">${escapeHtml(formatIndonesianDate(item.tanggal) || '-')}</div>
           </div>
           <div class="galeri-item-actions">
-            <button class="btn-item-replace" onclick="openPrmaModal('${item.id}')">✏️ Edit</button>
-            <button class="btn-item-delete"  onclick="deletePrmaItem('${item.id}')">🗑</button>
+            <button class="btn-item-replace">✏️ Edit</button>
+            <button class="btn-item-delete">🗑</button>
           </div>
         </div>`;
+      const [editButton, deleteButton] = div.querySelectorAll('.galeri-item-actions button');
+      editButton.addEventListener('click', () => openPrmaModal(item.id));
+      deleteButton.addEventListener('click', () => deletePrmaItem(item.id));
       grid.appendChild(div);
     });
   }
@@ -1324,7 +1342,7 @@ function renderPrmaImagePreview() {
   prmaPendingImages.forEach((src, i) => {
     html += `
         <div class="thumb-item" draggable="true" data-idx="${i}" id="prma-thumb-${i}">
-          <img class="thumb-img" src="${src}" alt="Preview ${i + 1}" />
+          <img class="thumb-img" src="${escapeHtml(src)}" alt="Preview ${i + 1}" />
           <div class="thumb-controls">
             <button type="button" class="thumb-btn prma-thumb-edit" onclick="event.stopPropagation(); prmaThumbEditClick(${i})" title="Ganti">Edit</button>
             <button type="button" class="thumb-btn prma-thumb-delete" onclick="event.stopPropagation(); prmaThumbDeleteClick(${i})" title="Hapus">X</button>
@@ -1602,7 +1620,7 @@ async function loadAllPanoFromDB() {
   for (let i = 0; i < panoLocations.length; i++) {
     try {
       const b64 = await loadPanoChunked(panoLocations[i].key);
-      if (b64) panoLoadedBase64[i] = b64;
+      if (isPanoramaImage(b64)) panoLoadedBase64[i] = b64;
     } catch (e) { /* silent */ }
   }
 }
@@ -1679,23 +1697,22 @@ window.resetPano     = resetPano;
 
 
 // ============================================================
-// SETTINGS — Kredensial
+// SETTINGS - Akun Firebase
 // ============================================================
-async function saveCredentials() {
-  const u = document.getElementById('newUser').value.trim();
-  const p = document.getElementById('newPass').value;
-  const c = document.getElementById('confPass').value;
-  if (!u || !p) { showToast('⚠ Username dan password wajib diisi!'); return; }
-  if (p !== c)  { showToast('⚠ Password tidak cocok!'); return; }
+document.getElementById('adminEmail').textContent = admin.email || '—';
+const resetPasswordButton = document.getElementById('resetAdminPassword');
+resetPasswordButton.disabled = !admin.email;
+resetPasswordButton.addEventListener('click', async () => {
+  resetPasswordButton.disabled = true;
   try {
-    await setDoc(doc(db, 'admin_settings', 'credentials'), { username: u, password: p });
-    localStorage.setItem('admin_user', u);
-    localStorage.setItem('admin_pass', p);
-    showToast('✅ Kredensial berhasil diperbarui!');
-  } catch (e) { showToast('⚠ Gagal simpan: ' + e.message); }
-}
-window.saveCredentials = saveCredentials;
-
+    await sendPasswordResetEmail(auth, admin.email);
+    showToast('Tautan reset password telah dikirim. Periksa kotak masuk email.');
+  } catch {
+    showToast('Gagal mengirim tautan reset password. Coba lagi nanti.');
+  } finally {
+    resetPasswordButton.disabled = false;
+  }
+});
 
 // ============================================================
 // QUOTES OF THE DAY

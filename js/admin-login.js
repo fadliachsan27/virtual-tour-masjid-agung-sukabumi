@@ -1,0 +1,56 @@
+import { signInWithEmailAndPassword, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { auth, hasAdminAccess } from "./admin-auth.js";
+
+const form = document.getElementById('loginForm');
+const fields = document.getElementById('loginFields');
+const email = document.getElementById('email');
+const password = document.getElementById('password');
+const button = document.getElementById('btnLogin');
+const status = document.getElementById('loginErr');
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (fields.disabled) return;
+
+  fields.disabled = true;
+  button.textContent = 'Memeriksa…';
+  status.textContent = '';
+  try {
+    const { user } = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+    if (!await hasAdminAccess(user)) {
+      await signOut(auth);
+      status.textContent = 'Email atau password salah, atau akun tidak memiliki akses admin.';
+      return;
+    }
+    window.location.replace('index.html');
+  } catch (error) {
+    if (auth.currentUser) await signOut(auth).catch(() => {});
+    if (error.code === 'auth/too-many-requests') {
+      status.textContent = 'Terlalu banyak percobaan masuk. Coba lagi nanti.';
+    } else if (['auth/network-request-failed', 'unavailable', 'permission-denied', 'auth/operation-not-allowed'].includes(error.code)) {
+      status.textContent = 'Layanan login belum dapat diakses. Coba lagi nanti.';
+    } else {
+      status.textContent = 'Email atau password salah, atau akun tidak memiliki akses admin.';
+    }
+  } finally {
+    password.value = '';
+    fields.disabled = false;
+    button.textContent = 'Masuk';
+  }
+});
+
+try {
+  await auth.authStateReady();
+  if (auth.currentUser && await hasAdminAccess(auth.currentUser)) {
+    window.location.replace('index.html');
+  } else {
+    if (auth.currentUser) await signOut(auth);
+    status.textContent = '';
+    fields.disabled = false;
+  }
+} catch {
+  if (auth.currentUser) await signOut(auth).catch(() => {});
+  status.textContent = 'Layanan login belum dapat diakses. Coba lagi nanti.';
+  fields.disabled = false;
+}
