@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { initializeAuth, browserSessionPersistence }
+import { initializeAuth, browserSessionPersistence, indexedDBLocalPersistence }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDocFromServer }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -9,7 +9,9 @@ export { signInWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const app = initializeApp(firebaseConfig);
-export const auth = initializeAuth(app, { persistence: browserSessionPersistence });
+export const auth = initializeAuth(app, {
+  persistence: [browserSessionPersistence, indexedDBLocalPersistence]
+});
 export const db = getFirestore(app);
 
 try {

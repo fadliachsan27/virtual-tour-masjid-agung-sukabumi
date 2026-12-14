@@ -35,7 +35,7 @@ form.addEventListener('submit', async event => {
   let firebase;
   let signedIn = false;
   try {
-    firebase = await import('./admin-auth.js?v=4');
+    firebase = await import('./admin-auth.js?v=5');
     const { auth, hasAdminAccess, signInWithEmailAndPassword, signOut } = firebase;
     const { user } = await signInWithEmailAndPassword(auth, adminEmail, password.value);
     signedIn = true;
@@ -44,7 +44,7 @@ form.addEventListener('submit', async event => {
       status.textContent = 'Password diterima, tetapi akun ini belum memiliki izin admin aktif.';
       return;
     }
-    window.location.replace('index.html');
+    window.location.replace('index.html?from=login&v=5');
   } catch (error) {
     if (!firebase) {
       status.textContent = 'Layanan login gagal dimuat. Muat ulang halaman untuk mencoba lagi.';

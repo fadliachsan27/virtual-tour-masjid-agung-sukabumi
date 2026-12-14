@@ -8,43 +8,58 @@ import {
 
 import { onAuthStateChanged, sendPasswordResetEmail, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { auth, db, adminRole, hasAdminAccess } from "./admin-auth.js";
+import { auth, db, adminRole, hasAdminAccess } from "./admin-auth.js?v=5";
+
+const sessionStatus = document.querySelector('[data-admin-loading]');
+
+function showSessionProblem(message) {
+  document.body.classList.add('auth-pending');
+  sessionStatus.textContent = message;
+}
 
 async function verifyDashboardSession() {
   await auth.authStateReady();
   const user = auth.currentUser;
-  return user && await hasAdminAccess(user) && auth.currentUser === user ? user : null;
-}
-
-verifyDashboardSession().then(admin => {
-  if (!admin) {
-    window.location.replace('login.html');
+  if (!user) {
+    if (new URLSearchParams(window.location.search).get('from') === 'login') {
+      showSessionProblem('Sesi dari halaman login tidak tersedia. Izinkan penyimpanan situs di browser, lalu masuk kembali.');
+    } else {
+      window.location.replace('login.html');
+    }
     return;
   }
-  startDashboard(admin);
-}).catch(() => {
-  document.querySelector('[data-admin-loading]').textContent =
-    'Izin admin gagal diperiksa. Buka halaman login atau muat ulang untuk mencoba lagi.';
+
+  if (!await hasAdminAccess(user)) {
+    showSessionProblem('Akun ini belum memiliki izin admin aktif.');
+    return;
+  }
+  if (auth.currentUser?.uid !== user.uid) {
+    showSessionProblem('Sesi admin berubah saat pemeriksaan. Masuk kembali untuk melanjutkan.');
+    return;
+  }
+  startDashboard(user);
+}
+
+verifyDashboardSession().catch(() => {
+  showSessionProblem('Izin admin gagal diperiksa. Periksa koneksi atau aturan Firestore, lalu muat ulang halaman.');
 });
 
 function startDashboard(admin) {
-function leaveDashboard() {
-  document.body.classList.add('auth-pending');
-  window.location.replace('login.html');
-}
-
 onAuthStateChanged(auth, user => {
-  if (user?.uid !== admin.uid) leaveDashboard();
+  if (user?.uid !== admin.uid) showSessionProblem('Sesi admin berakhir. Masuk kembali untuk melanjutkan.');
 });
 
 onSnapshot(adminRole(admin), { includeMetadataChanges: true }, snapshot => {
-  if (!snapshot.metadata.fromCache && snapshot.data()?.active !== true) leaveDashboard();
-}, leaveDashboard);
+  if (!snapshot.metadata.fromCache && snapshot.data()?.active !== true) {
+    showSessionProblem('Izin admin sudah tidak aktif.');
+  }
+}, () => showSessionProblem('Izin admin gagal dipantau. Muat ulang halaman untuk memeriksa kembali.'));
 
 window.doLogout = async function () {
   try {
     await signOut(auth);
-    leaveDashboard();
+    document.body.classList.add('auth-pending');
+    window.location.replace('login.html');
   } catch {
     showToast('Gagal keluar. Coba lagi.');
   }
@@ -1855,7 +1870,7 @@ updateAdminClock();
 // ============================================================
 // INIT
 // ============================================================
-document.querySelector('[data-admin-loading]').textContent = '';
+sessionStatus.textContent = '';
 document.body.classList.remove('auth-pending');
 (async () => {
   await loadAllPanoFromDB();
