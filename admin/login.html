@@ -22,6 +22,7 @@
     .login-err{color:#ff6b6b;font-size:13px;margin-top:12px}
     .login-back{display:block;margin-top:20px;color:rgba(255,255,255,0.4);font-size:13px;text-decoration:none}
     .login-back:hover{color:#c9a84c}
+    .login-back[hidden]{display:none}
   </style>
 </head>
 <body>
@@ -33,7 +34,7 @@
       <div class="input-group">
         <label for="username">Username admin</label>
         <input type="text" id="username" name="username" autocomplete="username"
-          autocapitalize="none" spellcheck="false" maxlength="64" required/>
+          autocapitalize="none" spellcheck="false" placeholder="prmaSukabumi" maxlength="64" required/>
       </div>
       <div class="input-group">
         <label for="password">Password</label>
@@ -43,10 +44,11 @@
     </fieldset>
   </form>
   <div class="login-err" id="loginErr" data-admin-loading role="status">Memuat layanan login…</div>
+  <a href="login.html?v=4" class="login-back" id="loginRetry" hidden>Muat ulang halaman login</a>
   <a href="../index.html" class="login-back">← Kembali ke Beranda</a>
 </div>
 
-<script defer src="../js/admin-loading.js"></script>
-<script type="module" data-admin-entry src="../js/admin-login.js?v=3"></script>
+<script async type="module" data-admin-entry src="../js/admin-login.js?v=4"></script>
+<script async src="../js/admin-loading.js"></script>
 </body>
 </html>

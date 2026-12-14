@@ -5,6 +5,9 @@ import { getFirestore, doc, getDocFromServer }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "../firebase-config.js";
 
+export { signInWithEmailAndPassword, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
 const app = initializeApp(firebaseConfig);
 export const auth = initializeAuth(app, { persistence: browserSessionPersistence });
 export const db = getFirestore(app);
