@@ -1340,11 +1340,15 @@
     body.auth-pending > :not(#adminAuthStatus) { display: none !important; }
     body:not(.auth-pending) > #adminAuthStatus { display: none; }
     #adminAuthStatus { padding: 24px; }
+    #adminAuthStatus a { color: var(--gold); }
   </style>
 </head>
 
 <body class="auth-pending">
-  <p id="adminAuthStatus" role="status">Memeriksa sesi admin…</p>
+  <div id="adminAuthStatus">
+    <p data-admin-loading role="status">Memeriksa sesi admin…</p>
+    <a href="login.html">Buka halaman login</a>
+  </div>
 
   <!-- ===== MOBILE TOPBAR (hanya tampil di hp) ===== -->
   <div class="mobile-topbar">
@@ -2063,7 +2067,8 @@
   <div class="toast" id="toast"></div>
 
   <!-- ===== SCRIPTS ===== -->
-  <script type="module" src="../js/app.js"></script>
+  <script defer src="../js/admin-loading.js"></script>
+  <script type="module" data-admin-entry src="../js/app.js?v=2"></script>
   <script>
     // Toggle sidebar mobile (hamburger menu)
     function toggleSidebar() {

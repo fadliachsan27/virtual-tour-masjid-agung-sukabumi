@@ -10,22 +10,24 @@ import { onAuthStateChanged, sendPasswordResetEmail, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { auth, db, adminRole, hasAdminAccess } from "./admin-auth.js";
 
-const authStatus = document.getElementById('adminAuthStatus');
-let admin = null;
-let accessCheckFailed = false;
-
-try {
+async function verifyDashboardSession() {
   await auth.authStateReady();
   const user = auth.currentUser;
-  if (user && await hasAdminAccess(user) && auth.currentUser === user) admin = user;
-} catch {
-  accessCheckFailed = true;
-  authStatus.textContent = 'Izin admin gagal diperiksa. Muat ulang halaman untuk mencoba lagi.';
+  return user && await hasAdminAccess(user) && auth.currentUser === user ? user : null;
 }
 
-if (!admin && !accessCheckFailed) window.location.replace('login.html');
+verifyDashboardSession().then(admin => {
+  if (!admin) {
+    window.location.replace('login.html');
+    return;
+  }
+  startDashboard(admin);
+}).catch(() => {
+  document.querySelector('[data-admin-loading]').textContent =
+    'Izin admin gagal diperiksa. Buka halaman login atau muat ulang untuk mencoba lagi.';
+});
 
-if (admin) {
+function startDashboard(admin) {
 function leaveDashboard() {
   document.body.classList.add('auth-pending');
   window.location.replace('login.html');
@@ -1853,6 +1855,8 @@ updateAdminClock();
 // ============================================================
 // INIT
 // ============================================================
+document.querySelector('[data-admin-loading]').textContent = '';
+document.body.classList.remove('auth-pending');
 (async () => {
   await loadAllPanoFromDB();
   await loadHeroPreview();

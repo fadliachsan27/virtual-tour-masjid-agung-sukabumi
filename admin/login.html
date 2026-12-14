@@ -41,10 +41,11 @@
       <button type="submit" class="btn-login" id="btnLogin">Masuk</button>
     </fieldset>
   </form>
-  <div class="login-err" id="loginErr" role="status">Memuat layanan login…</div>
+  <div class="login-err" id="loginErr" data-admin-loading role="status">Memuat layanan login…</div>
   <a href="../index.html" class="login-back">← Kembali ke Beranda</a>
 </div>
 
-<script type="module" src="../js/admin-login.js"></script>
+<script defer src="../js/admin-loading.js"></script>
+<script type="module" data-admin-entry src="../js/admin-login.js?v=2"></script>
 </body>
 </html>

@@ -40,17 +40,21 @@ form.addEventListener('submit', async event => {
   }
 });
 
-try {
-  await auth.authStateReady();
-  if (auth.currentUser && await hasAdminAccess(auth.currentUser)) {
-    window.location.replace('index.html');
-  } else {
+async function restoreAdminSession() {
+  try {
+    await auth.authStateReady();
+    const user = auth.currentUser;
+    if (user && await hasAdminAccess(user) && auth.currentUser === user) {
+      window.location.replace('index.html');
+      return;
+    }
     if (auth.currentUser) await signOut(auth);
     status.textContent = '';
-    fields.disabled = false;
+  } catch {
+    if (auth.currentUser) await signOut(auth).catch(() => {});
+    status.textContent = 'Layanan login belum dapat diakses. Coba lagi nanti.';
   }
-} catch {
-  if (auth.currentUser) await signOut(auth).catch(() => {});
-  status.textContent = 'Layanan login belum dapat diakses. Coba lagi nanti.';
   fields.disabled = false;
 }
+
+restoreAdminSession();
