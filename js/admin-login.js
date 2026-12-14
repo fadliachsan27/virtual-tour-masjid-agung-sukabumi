@@ -4,23 +4,31 @@ import { auth, hasAdminAccess } from "./admin-auth.js";
 
 const form = document.getElementById('loginForm');
 const fields = document.getElementById('loginFields');
-const email = document.getElementById('email');
+const username = document.getElementById('username');
 const password = document.getElementById('password');
 const button = document.getElementById('btnLogin');
 const status = document.getElementById('loginErr');
+const adminUsername = 'prmasukabumi';
+const adminEmail = adminUsername + '@prmakotasukabumi.com';
+const invalidLogin = 'Username atau password salah, atau akun tidak memiliki akses admin.';
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (fields.disabled) return;
 
+  if (username.value.trim().toLowerCase() !== adminUsername) {
+    status.textContent = invalidLogin;
+    return;
+  }
+
   fields.disabled = true;
   button.textContent = 'Memeriksa…';
   status.textContent = '';
   try {
-    const { user } = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+    const { user } = await signInWithEmailAndPassword(auth, adminEmail, password.value);
     if (!await hasAdminAccess(user)) {
       await signOut(auth);
-      status.textContent = 'Email atau password salah, atau akun tidak memiliki akses admin.';
+      status.textContent = invalidLogin;
       return;
     }
     window.location.replace('index.html');
@@ -31,7 +39,7 @@ form.addEventListener('submit', async event => {
     } else if (['auth/network-request-failed', 'unavailable', 'permission-denied', 'auth/operation-not-allowed'].includes(error.code)) {
       status.textContent = 'Layanan login belum dapat diakses. Coba lagi nanti.';
     } else {
-      status.textContent = 'Email atau password salah, atau akun tidak memiliki akses admin.';
+      status.textContent = invalidLogin;
     }
   } finally {
     password.value = '';

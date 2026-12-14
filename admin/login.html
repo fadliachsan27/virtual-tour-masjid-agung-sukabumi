@@ -31,8 +31,9 @@
   <form id="loginForm" method="post">
     <fieldset id="loginFields" disabled>
       <div class="input-group">
-        <label for="email">Email admin</label>
-        <input type="email" id="email" autocomplete="username" required/>
+        <label for="username">Username admin</label>
+        <input type="text" id="username" name="username" autocomplete="username"
+          autocapitalize="none" spellcheck="false" maxlength="64" required/>
       </div>
       <div class="input-group">
         <label for="password">Password</label>
@@ -46,6 +47,6 @@
 </div>
 
 <script defer src="../js/admin-loading.js"></script>
-<script type="module" data-admin-entry src="../js/admin-login.js?v=2"></script>
+<script type="module" data-admin-entry src="../js/admin-login.js?v=3"></script>
 </body>
 </html>
