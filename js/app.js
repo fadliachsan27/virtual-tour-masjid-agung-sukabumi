@@ -14,6 +14,7 @@ const sessionStatus = document.querySelector('[data-admin-loading]');
 
 function showSessionProblem(message) {
   document.body.classList.add('auth-pending');
+  sessionStatus.removeAttribute('data-admin-loading');
   sessionStatus.textContent = message;
 }
 
@@ -31,6 +32,7 @@ async function verifyDashboardSession() {
 
   if (!await hasAdminAccess(user)) {
     showSessionProblem('Akun ini belum memiliki izin admin aktif.');
+    await signOut(auth).catch(() => {});
     return;
   }
   if (auth.currentUser?.uid !== user.uid) {
@@ -1870,6 +1872,7 @@ updateAdminClock();
 // ============================================================
 // INIT
 // ============================================================
+sessionStatus.removeAttribute('data-admin-loading');
 sessionStatus.textContent = '';
 document.body.classList.remove('auth-pending');
 (async () => {

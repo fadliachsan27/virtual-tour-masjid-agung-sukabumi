@@ -1341,12 +1341,13 @@
     body:not(.auth-pending) > #adminAuthStatus { display: none; }
     #adminAuthStatus { padding: 24px; }
     #adminAuthStatus a { color: var(--gold); }
+    #adminAuthStatus p:empty + a { display: none; }
   </style>
 </head>
 
 <body class="auth-pending">
   <div id="adminAuthStatus">
-    <p data-admin-loading role="status">Memeriksa sesi admin…</p>
+    <p data-admin-loading role="status"></p>
     <a href="login.html">Buka halaman login</a>
   </div>
 
@@ -2067,8 +2068,8 @@
   <div class="toast" id="toast"></div>
 
   <!-- ===== SCRIPTS ===== -->
-  <script defer src="../js/admin-loading.js"></script>
-  <script type="module" data-admin-entry src="../js/app.js?v=5"></script>
+  <script defer src="../js/admin-loading.js?v=6"></script>
+  <script type="module" data-admin-entry src="../js/app.js?v=6"></script>
   <script>
     // Toggle sidebar mobile (hamburger menu)
     function toggleSidebar() {

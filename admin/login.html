@@ -20,6 +20,7 @@
     .btn-login:disabled{opacity:0.6;cursor:not-allowed}
     fieldset{border:0}
     .login-err{color:#ff6b6b;font-size:13px;margin-top:12px}
+    .login-err:empty{display:none}
     .login-back{display:block;margin-top:20px;color:rgba(255,255,255,0.4);font-size:13px;text-decoration:none}
     .login-back:hover{color:#c9a84c}
     .login-back[hidden]{display:none}
@@ -43,12 +44,12 @@
       <button type="submit" class="btn-login" id="btnLogin">Masuk</button>
     </fieldset>
   </form>
-  <div class="login-err" id="loginErr" data-admin-loading role="status">Memuat layanan login…</div>
-  <a href="login.html?v=5" class="login-back" id="loginRetry" hidden>Muat ulang halaman login</a>
+  <div class="login-err" id="loginErr" data-admin-loading role="status"></div>
+  <a href="login.html?v=6" class="login-back" id="loginRetry" hidden>Muat ulang halaman login</a>
   <a href="../index.html" class="login-back">← Kembali ke Beranda</a>
 </div>
 
-<script async type="module" data-admin-entry src="../js/admin-login.js?v=5"></script>
-<script async src="../js/admin-loading.js"></script>
+<script async type="module" data-admin-entry src="../js/admin-login.js?v=6"></script>
+<script async src="../js/admin-loading.js?v=6"></script>
 </body>
 </html>
